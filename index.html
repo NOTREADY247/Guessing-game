@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Guessing Game</title>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <h2>Guessing Game</h2>
+  <input id="username" placeholder="Enter username">
+  <button onclick="createSession()">Create Session</button>
+  <button onclick="joinSession()">Join Session</button>
+
+  <div id="game"></div>
+  <div id="players"></div>
+
+  <script>
+    const socket = io();
+
+    function createSession() {
+      const username = document.getElementById("username").value;
+      socket.emit("createSession", username);
+    }
+
+    function joinSession() {
+      const username = document.getElementById("username").value;
+      socket.emit("joinSession", username);
+    }
+
+    socket.on("sessionCreated", (session) => {
+      document.getElementById("game").innerHTML =
+        `<p>Game created by ${session.master}</p>
+         <input id='question' placeholder='Enter question'>
+         <input id='answer' placeholder='Enter answer'>
+         <button onclick='startGame()'>Start Game</button>`;
+    });
+
+    function startGame() {
+      const question = document.getElementById("question").value;
+      const answer = document.getElementById("answer").value;
+      socket.emit("startGame", { question, answer });
+    }
+
+    socket.on("gameStarted", (data) => {
+      document.getElementById("game").innerHTML =
+        `<p>Question: ${data.question}</p>
+         <input id='guess' placeholder='Your guess'>
+         <button onclick='makeGuess()'>Guess</button>`;
+    });
+
+    function makeGuess() {
+      const guess = document.getElementById("guess").value;
+      socket.emit("guess", guess);
+    }
+
+    socket.on("winner", (data) => {
+      document.getElementById("game").innerHTML =
+        `<p>${data.winner.username} won! Correct answer: ${data.answer}</p>`;
+    });
+
+    socket.on("timeExpired", (data) => {
+      document.getElementById("game").innerHTML =
+        `<p>Time expired! Correct answer: ${data.answer}</p>`;
+    });
+
+    socket.on("playerList", (players) => {
+      document.getElementById("players").innerHTML =
+        "<h3>Players:</h3>" + Object.values(players).map(p => `${p.username} (${p.score})`).join("<br>");
+    });
+  </script>
+</body>
+</html>
